@@ -377,8 +377,24 @@ if ufw status 2>/dev/null | grep -q '^Status: active'; then
     UFW_WAS_ACTIVE=1
 else
     warn "UFW 当前未启用。启用后，未放行的 Web、面板等入站业务可能被阻断。"
-    read -rp "确认启用 UFW？请确保其他业务端口已有放行规则。(y/N): " ans
-    [[ "$ans" =~ ^[Yy]$ ]] || die "你选择不启用 UFW，脚本退出。"
+    while true; do
+        if ! read -rp "确认启用 UFW？请确保其他业务端口已有放行规则。(Y/n，直接回车默认继续): " ans; then
+            die "未能读取确认输入，脚本退出。"
+        fi
+        ans="${ans//[[:space:]]/}"
+        ans="${ans,,}"
+        case "$ans" in
+            ""|y|yes)
+                break
+                ;;
+            n|no)
+                die "你选择不启用 UFW，脚本退出。"
+                ;;
+            *)
+                warn "输入无效：$ans。请输入 Y 继续，或输入 N 退出；直接回车默认继续。"
+                ;;
+        esac
+    done
 fi
 
 # 备份整个配置目录，失败时恢复。
